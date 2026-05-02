@@ -1,5 +1,135 @@
-# project
-<nav
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Pill,
+  User,
+  Menu,
+  X,
+  ShoppingBasket,
+  LogOut,
+  UserCircle,
+  EyeClosed,
+} from "lucide-react";
+import { useCart } from "../../CartContext";
+import logo from '../../assets/logo.avif';
+
+const NavPill = ({ to, children, isActive, onClick }) => {
+  const base =
+    "relative px-5 py-2.5 text-base font-semibold text-white bg-sky-500 rounded-full shadow-md transition-all duration-300 transform";
+  const active = "bg-sky-700 scale-105 ring-2 ring-sky-300";
+  const hover =
+    "hover:bg-sky-600 hover:shadow-lg hover:scale-105 active:scale-95";
+
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      className={`${base} ${hover} ${isActive ? active : ""}`}
+      aria-current={isActive ? "page" : undefined}
+    >
+      {children}
+    </Link>
+  );
+};
+
+const Navbar = () => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    localStorage.getItem("isLoggedIn") === "true",
+  );
+  const [userName, setUserName] = useState(
+    localStorage.getItem("userName") || "",
+  );
+
+  const { getTotalItems } = useCart();
+  const cartCount = getTotalItems();
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const menuRef = useRef(null);
+  const dropdownRef = useRef(null);
+
+  const toggleMenu = () => setIsMenuOpen((s) => !s);
+  const toggleDropdown = () => setIsDropdownOpen((s) => !s);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setIsLoggedIn(localStorage.getItem("isLoggedIn") === "true");
+    setUserName(localStorage.getItem("userName") || "");
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setIsLoggedIn(localStorage.getItem("isLoggedIn") === "true");
+      setUserName(localStorage.getItem("userName") || "");
+    };
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setIsMenuOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (!isMenuOpen) return;
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (!isDropdownOpen) return;
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [isDropdownOpen]);
+
+  useEffect(() => {
+    if (isMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMenuOpen]);
+
+  const isActive = (to) => {
+    if (to === "/") return location.pathname === "/";
+    return location.pathname.startsWith(to);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("userName");
+    localStorage.removeItem("userEmail");
+    setIsLoggedIn(false);
+    setUserName("");
+    setIsDropdownOpen(false);
+    navigate("/login");
+  };
+
+  const displayName =
+    userName.length > 20 ? `${userName.slice(0, 18)}...` : userName;
+
+  return (
+    <nav
       className="sticky top-0 z-50 w-full bg-white shadow-md"
       style={{ fontFamily: "Montserrat, sans-serif" }}
     >
